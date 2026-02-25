@@ -1,0 +1,79 @@
+import time
+
+def log_transaction(func):
+    def wrapper(*args, **kwargs):
+        print(f"виклик методу '{func.__name__} розпочато")
+        result = func(*args, **kwargs)
+        print(f" Виклик методу '{func.__name__}' завершено")
+        return result
+    return wrapper
+class InsufficientFundsError(Exception):
+    """Власний виняток для недостатньої кількості коштів."""
+    pass
+
+class Account:
+    def __init__(self, owner, balance=0):
+        self.owner = owner
+        self.balance = balance
+
+    def deposit(self, amount):
+        self.balance += amount
+        print(f"Поповнення на {amount} грн. Поточний баланс: {self.balance} грн.")
+
+    def __str__(self):
+        return f"Рахунок: {self.owner}, Баланс: {self.balance} грн."
+
+class SavingsAccount(Account):
+    def __init__(self, owner, balance=0, interest_rate=0.05):
+        super().__init__(owner, balance)
+        self.interest_rate = interest_rate
+
+    @log_transaction
+    def withdraw(self, amount):
+        if amount > self.balance:
+            raise InsufficientFundsError(f"Помилка: Недостатньо коштів на рахунку {self.owner}!")
+        self.balance -= amount
+        print(f"Зняття {amount} грн. Залишок: {self.balance} грн.")
+
+class BankBranch:
+    def __init__(self, accounts):
+        self.accounts = accounts
+
+    def __iter__(self):
+        return iter(self.accounts)
+
+def transaction_history_gen():
+    """Генератор випадкових номерів транзакцій."""
+    for i in range(1,4):
+        yield f"LGBT-00{i}"
+        time.sleep(0.1)
+
+
+if __name__ == "__main__":
+    acc1 = SavingsAccount("Кирил", 1000)
+    acc2 = Account("Ярік", 2000)
+
+    print(acc1)
+
+    acc1.deposit(500)
+
+    try:
+        print("\nСпроба зняти 2000 грн...")
+        acc1.withdraw(2000)
+    except InsufficientFundsError as e:
+        print(e)
+
+    try:
+        print("\nСпроба зняти 300 грн...")
+        acc1.withdraw(300)
+    except InsufficientFundsError as e:
+        print(e)
+
+    print("\nСписок клієнтів банку:")
+    bank = BankBranch([acc1, acc2])
+    for account in bank:
+        print(f"Клієнт: {account.owner}")
+
+    print("\nГенерація номерів транзакцій:")
+    for tx in transaction_history_gen():
+        print(f"Створено ідентифікатор: {tx }")
